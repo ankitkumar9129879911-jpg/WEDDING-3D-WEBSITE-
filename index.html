@@ -23,11 +23,37 @@ nav{position:sticky;top:0;z-index:20;background:#faf4e9eF;backdrop-filter:blur(1
 .footer{padding:90px 20px 55px;text-align:center;background:#efe3cd;position:relative;overflow:hidden}.footer-elephants{font-size:42px;letter-spacing:18px;color:#8a744e;margin:18px}.footer h2{font:clamp(48px,8vw,86px) 'Cormorant Garamond',serif;font-weight:500;margin:12px 0;color:#57402e}.footer p{font:18px 'Cormorant Garamond',serif;color:#806c55}.reveal{opacity:0;transform:translateY(35px);transition:opacity .9s,transform .9s}.reveal.visible{opacity:1;transform:translateY(0)}.lang-toggle,.music-toggle{position:fixed;right:17px;z-index:30;border:1px solid var(--gold);background:#fff9efed;color:#614a2e;padding:10px 13px;font-size:10px;letter-spacing:.1em;cursor:pointer;box-shadow:0 5px 18px #3c2b171a}.lang-toggle{top:76px}.music-toggle{bottom:18px;border-radius:30px}.lightbox{position:fixed;inset:0;background:#1c1916ed;z-index:50;display:none;place-items:center;padding:20px}.lightbox.open{display:grid}.lightbox img{max-width:min(92vw,1000px);max-height:85vh;object-fit:contain}.lightbox button{position:absolute;top:20px;right:20px;border:1px solid #fff;color:#fff;background:transparent;padding:10px 14px;cursor:pointer}
 @media(max-width:700px){.section{padding:75px 0}.hero{min-height:92svh}.arch{height:70vh}.family-grid,.couple-grid{grid-template-columns:1fr}.event-grid{grid-template-columns:1fr}.gallery-grid{grid-template-columns:repeat(2,1fr);gap:9px}.photo:nth-child(7n+2),.photo:nth-child(7n+5){transform:none}.person-art{height:210px}nav{gap:13px;overflow-x:auto;justify-content:flex-start;padding:13px 15px;white-space:nowrap}.lang-toggle{top:65px;right:12px}.invite-card{padding:44px 20px}.hero h1{font-size:clamp(60px,17vw,100px)}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+
+/* Reference-inspired motion polish */
+:root{scroll-behavior:smooth}
+.hero-content{animation:heroRise 1.35s cubic-bezier(.2,.7,.2,1) both}
+@keyframes heroRise{from{opacity:0;transform:translateY(28px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+.arch{animation:archGlow 7s ease-in-out infinite alternate;transform-origin:50% 100%}
+@keyframes archGlow{from{filter:drop-shadow(0 0 0 #c9a76b00)}to{filter:drop-shadow(0 0 22px #c9a76b66)}}
+.mandala{animation:mandalaSpin 55s linear infinite}
+@keyframes mandalaSpin{to{rotate:360deg}}
+.person{transform-style:preserve-3d;will-change:transform}
+.person-art{position:relative;overflow:hidden}
+.person-art:after{content:"";position:absolute;inset:-60% -20%;background:linear-gradient(110deg,transparent 42%,#fff9 50%,transparent 58%);transform:translateX(-80%) rotate(10deg);transition:transform .9s}
+.person:hover .person-art:after{transform:translateX(80%) rotate(10deg)}
+.event,.venue-panel,.invite-card{transition:transform .45s,box-shadow .45s}
+.event:hover,.venue-panel:hover{transform:translateY(-7px);box-shadow:0 22px 45px #654a2920}
+.petals-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+.petal{position:absolute;top:-35px;width:10px;height:16px;border-radius:90% 0 90% 0;background:linear-gradient(135deg,#e7c68c,#b87970);opacity:.65;animation:petalFall linear forwards}
+@keyframes petalFall{to{transform:translate3d(var(--drift),110vh,0) rotate(620deg);opacity:.08}}
+.scroll-progress{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,#b58a45,#e7c98f);z-index:80}
+.music-toggle{min-width:125px}
+@media(max-width:700px){.petal{opacity:.42}.hero-content{padding-top:10px}}
+@media(prefers-reduced-motion:reduce){.hero-content,.arch,.mandala{animation:none}}
+
 </style>
 </head>
 <body>
 <button class="lang-toggle" id="langToggle" aria-label="Switch language">हिन्दी</button>
-<button class="music-toggle" id="musicToggle" aria-label="Background music">♫ Music: Off</button>
+<button class="music-toggle" id="musicToggle" aria-label="Background music">♫ Add / Play Music</button>
+<input id="musicFile" type="file" accept="audio/*" hidden>
+<audio id="weddingAudio" loop preload="none"></audio>
+<div class="scroll-progress" id="scrollProgress"></div>
 <header class="hero" id="home">
  <div class="arch"></div><div class="temple"></div><div class="mandala"></div>
  <div class="hero-content">
@@ -64,5 +90,32 @@ let hindi=false;document.getElementById('langToggle').addEventListener('click',(
 // Browser autoplay policies require a user gesture. A small music control is kept ready for a supplied track.
 document.getElementById('musicToggle').addEventListener('click',()=>{alert('Background music track abhi photo repository mein available nahi hai. Browser autoplay ko bhi user permission chahiye. Add a music file to this website to enable playback.');});
 const weddingDate=new Date('2025-04-25T22:00:00+05:30');const now=new Date();const msg=document.getElementById('countdownMessage');if(now>weddingDate){msg.textContent='A beautiful day, celebrated with family and blessings.';document.getElementById('timer').innerHTML='<div class="time-unit"><strong>25</strong><span>April</span></div><div class="time-unit"><strong>2025</strong><span>Wedding day</span></div>';}else{const days=Math.ceil((weddingDate-now)/86400000);document.getElementById('timer').innerHTML='<div class="time-unit"><strong>'+days+'</strong><span>Days to go</span></div>';}
+
+// Gentle falling petals, scroll progress and subtle 3D depth.
+const hero=document.querySelector('.hero');
+const petalLayer=document.createElement('div');petalLayer.className='petals-layer';hero.appendChild(petalLayer);
+if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+  let petalCount=0;const petalTimer=setInterval(()=>{if(petalCount>24){petalLayer.firstElementChild?.remove();petalCount--;}
+    const p=document.createElement('i');p.className='petal';p.style.left=(Math.random()*100)+'%';p.style.setProperty('--drift',(Math.random()*160-80)+'px');p.style.animationDuration=(7+Math.random()*7)+'s';petalLayer.appendChild(p);petalCount++;
+    setTimeout(()=>{p.remove();petalCount=Math.max(0,petalCount-1)},15000);
+  },520);
+  window.addEventListener('scroll',()=>{const max=document.documentElement.scrollHeight-innerHeight;document.getElementById('scrollProgress').style.width=(max>0?scrollY/max*100:0)+'%'},{passive:true});
+  document.querySelectorAll('.person').forEach(card=>{card.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const r=card.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;card.style.transform='perspective(900px) rotateY('+(x*9)+'deg) rotateX('+(-y*7)+'deg) translateY(-5px)'});card.addEventListener('pointerleave',()=>card.style.transform='')});
+  window.addEventListener('scroll',()=>{const y=Math.min(scrollY,650);hero.style.backgroundPosition='center '+(y*.12)+'px'},{passive:true});
+}
+// Browser-safe music: choose an audio file on the visitor's device; playback begins only after their tap.
+const musicBtn=document.getElementById('musicToggle'),musicInput=document.getElementById('musicFile'),audio=document.getElementById('weddingAudio');
+let musicUrl=null;
+musicBtn.addEventListener('click',async()=>{
+  if(!audio.src){musicInput.click();return}
+  if(audio.paused){try{await audio.play();musicBtn.textContent='♫ Music: On'}catch(e){musicBtn.textContent='♫ Tap to Play'}}
+  else{audio.pause();musicBtn.textContent='♫ Music: Off'}
+});
+musicInput.addEventListener('change',async()=>{
+  const file=musicInput.files&&musicInput.files[0];if(!file)return;
+  if(musicUrl)URL.revokeObjectURL(musicUrl);musicUrl=URL.createObjectURL(file);audio.src=musicUrl;
+  try{await audio.play();musicBtn.textContent='♫ Music: On'}catch(e){musicBtn.textContent='♫ Tap to Play'}
+});
+
 </script>
 </body></html>
